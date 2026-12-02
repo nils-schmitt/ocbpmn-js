@@ -13,12 +13,12 @@ export default class TaskLabelHandler extends CommandInterceptor {
         this._dropdownContainer.classList.add('dd-dropdown-multicontainer');
         this._nameDropdown = getDropdown("Name");
         this._dropdownContainer.appendChild(this._nameDropdown);
-        this._durationDropdown = getDropdown("Duration");
-        this._dropdownContainer.appendChild(this._durationDropdown);
+        // this._durationDropdown = getDropdown("Duration");
+        // this._dropdownContainer.appendChild(this._durationDropdown);
         this._roleDropdown = getDropdown("Role");
         this._dropdownContainer.appendChild(this._roleDropdown);
-        this._NoPDropdown = getDropdown("Number Of People");
-        this._dropdownContainer.appendChild(this._NoPDropdown);
+        // this._NoPDropdown = getDropdown("Number Of People");
+        // this._dropdownContainer.appendChild(this._NoPDropdown);
         this._currentDropdownTarget = undefined;
         this._overlayId = undefined;
         this._overlays = overlays;
@@ -49,15 +49,15 @@ export default class TaskLabelHandler extends CommandInterceptor {
                     );
                     this._nameDropdown.addCreateElementInput(event => this._dropdownContainer.confirm(), "text", activity.name);
                 }
-                const populateDurationDropdown = () => {
-                    this._durationDropdown.populate(
-                        [],
-                        () => {
-                        },
-                        element
-                    );
-                    this._durationDropdown.addCreateElementInput(event => this._dropdownContainer.confirm(), "number", activity.duration, "0");
-                }
+                // const populateDurationDropdown = () => {
+                //     this._durationDropdown.populate(
+                //         [],
+                //         () => {
+                //         },
+                //         element
+                //     );
+                //     this._durationDropdown.addCreateElementInput(event => this._dropdownContainer.confirm(), "number", activity.duration, "0");
+                // }
                 const populateRoleDropdown = () => {
                     this._roleDropdown.populate(
                         this._fragmentModeler._roles || [],
@@ -73,42 +73,42 @@ export default class TaskLabelHandler extends CommandInterceptor {
                     this._roleDropdown.addCreateElementInput(event => this._dropdownContainer.confirm());
                     updateRoleSelection();
                 }
-                const populateNoPDropdown = () => {
-                    this._NoPDropdown.populate(
-                        [],
-                        () => {
-                        },
-                        element
-                    );
-                    this._NoPDropdown.addCreateElementInput(event => this._dropdownContainer.confirm(), "number", activity.NoP);
-                }
+                // const populateNoPDropdown = () => {
+                //     this._NoPDropdown.populate(
+                //         [],
+                //         () => {
+                //         },
+                //         element
+                //     );
+                //     this._NoPDropdown.addCreateElementInput(event => this._dropdownContainer.confirm(), "number", activity.NoP);
+                // }
                 populateNameDropdown();
-                populateDurationDropdown();
+                // populateDurationDropdown();
                 populateRoleDropdown();
-                populateNoPDropdown();
+                // populateNoPDropdown();
 
                 this._dropdownContainer.confirm = (event) => {
                     const newNameInput = this._nameDropdown.getInputValue().trim();
-                    const newDurationInput = this._durationDropdown.getInputValue().trim();
+                    // const newDurationInput = this._durationDropdown.getInputValue().trim();
                     const newRoleInput = this._roleDropdown.getInputValue().trim();
-                    const newNoPInput = this._NoPDropdown.getInputValue().trim();
+                    // const newNoPInput = this._NoPDropdown.getInputValue().trim();
                     if (newNameInput !== '' && newNameInput !== activity.name) {
                         this.updateName(newNameInput, element);
                         populateNameDropdown();
                     }
-                    if (newDurationInput !== activity.duration && newDurationInput >= 0) {
-                        this.updateDuration(newDurationInput, element);
-                        populateDurationDropdown();
-                    }
+                    // if (newDurationInput !== activity.duration && newDurationInput >= 0) {
+                    //     this.updateDuration(newDurationInput, element);
+                    //     populateDurationDropdown();
+                    // }
                     if (newRoleInput !== '' && newRoleInput !== activity.role) {
                         let newRole = this.createRole(newRoleInput);
                         this.updateRole(newRole, element);
                         populateRoleDropdown();
                     }
-                    if (newNoPInput !== activity.NoP && newNoPInput > 0 && activity.role !== undefined) {
-                        this.updateNoP(newNoPInput, element);
-                        populateNoPDropdown();
-                    }
+                    // if (newNoPInput !== activity.NoP && newNoPInput > 0 && activity.role !== undefined) {
+                    //     this.updateNoP(newNoPInput, element);
+                    //     populateNoPDropdown();
+                    // }
                 }
 
                 let shouldBlockNextClick = e.type === 'create.end';
