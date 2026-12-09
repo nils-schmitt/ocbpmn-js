@@ -142,6 +142,23 @@ export default function getDropdown(name = "") {
         } else {
             createNewElementEditor.placeholder = "Create new";
         }
+        createNewElementEditor.addEventListener("input", () => {
+            const input = createNewElementEditor;
+            const value = input.value;
+            const selectionStart = input.selectionStart;
+            const selectionEnd = input.selectionEnd;
+            const sanitizedValue = value.replace(/[\[\]<>]/g, "");
+
+            if (value !== sanitizedValue) {
+                input.value = sanitizedValue;
+                if (selectionStart !== null && selectionEnd !== null) {
+                    input.setSelectionRange(
+                        value.slice(0, selectionStart).replace(/[\[\]<>]/g, "").length,
+                        value.slice(0, selectionEnd).replace(/[\[\]<>]/g, "").length
+                    );
+                }
+            }
+        });
         this.confirm = (event) => onConfirm(event);
         createNewElementEditor.addEventListener("keydown", (event) => {
             if (event.key === "Enter") {
