@@ -1,5 +1,31 @@
 import {is} from '../common/util/ModelUtil';
 
+export function getDataObjects(element, incoming = false, excludeAddingAssociations = false) {
+    
+    const dataAssociationEndpoints = incoming ?
+        element.dataInputAssociations?.map(flow => flow.sourceRef[0]) :
+        excludeAddingAssociations ?
+            element.dataOutputAssociations?.filter(flow => !flow.isAdding).map(flow => flow.targetRef) :
+            element.dataOutputAssociations?.map(flow => flow.targetRef);
+
+    const dataObjects = new Set();
+
+    if (!dataAssociationEndpoints) {
+        return [];
+    }
+
+    dataAssociationEndpoints.forEach(endpoint => {
+        if (is(endpoint, 'bpmn:DataObjectReference')) {
+            dataObjects.add(endpoint);
+        } else if (is(endpoint, 'ocbpmn:LinkAssociation')) {
+            dataObjects.add(endpoint.sourceRef);
+            dataObjects.add(endpoint.targetRef);
+        }
+    });
+
+    return [ ...dataObjects ];
+}
+
 export function getConnectedElements(element) {
 
     let visited = [];

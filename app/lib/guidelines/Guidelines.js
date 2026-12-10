@@ -4,7 +4,8 @@ import {
     getClassDependencies,
     getClassDependents,
     getConnectedByExistentialAssociation,
-    getConnectedElements
+    getConnectedElements,
+    getDataObjects
 } from './GuidelineUtils';
 
 export const SEVERITY = {
@@ -154,23 +155,40 @@ export default [
         severity: SEVERITY.ERROR,
         link: 'https://github.com/bptlab/fCM-design-support/wiki/Fragments#f6---use-start-events-only-in-initial-fragments'
     },
+    // {
+    //     title: 'F6B: Use multiple start events carefully',
+    //     id: 'F6B',
+    //     getViolations(mediator) {
+    //         const hook = mediator.fragmentModelerHook;
+    //         const startEvents = hook.modeler.get('elementRegistry').filter(element => is(element, 'bpmn:StartEvent') && element.type !== 'label');
+    //         if (startEvents.length > 1) {
+    //             return startEvents.map(element => ({
+    //                 element: element.businessObject,
+    //                 message: 'Your process has multiple start events. Please ensure that this is intended.'
+    //             }));
+    //         } else {
+    //             return [];
+    //         }
+    //     },
+    //     severity: SEVERITY.INFORMATION,
+    //     link: 'https://github.com/bptlab/fCM-design-support/wiki/Fragments#f6---use-start-events-only-in-initial-fragments'
+    // },
     {
-        title: 'F6B: Use multiple start events carefully',
-        id: 'F6B',
+        title: 'OC-BPMN: Each start event must specify exactly one case object',
+        id: 'oc-bpmn-1',
         getViolations(mediator) {
             const hook = mediator.fragmentModelerHook;
             const startEvents = hook.modeler.get('elementRegistry').filter(element => is(element, 'bpmn:StartEvent') && element.type !== 'label');
-            if (startEvents.length > 1) {
-                return startEvents.map(element => ({
-                    element: element.businessObject,
-                    message: 'Your process has multiple start events. Please ensure that this is intended.'
-                }));
-            } else {
-                return [];
-            }
+            return startEvents.filter(startEvent => {
+                const connectedElements = getDataObjects(startEvent.businessObject, false);
+                return (connectedElements.length !== 1 || !(connectedElements[0].dataObjectRef.isCO));
+            }).map(startEvent => ({
+                element: startEvent.businessObject,
+                message: 'Please ensure that this start event is connected to the case object of this process.'
+            }));
         },
-        severity: SEVERITY.INFORMATION,
-        link: 'https://github.com/bptlab/fCM-design-support/wiki/Fragments#f6---use-start-events-only-in-initial-fragments'
+        severity: SEVERITY.ERROR,
+        link: 'https://ceur-ws.org/Vol-3758/paper-32.pdf'
     },
     {
         title: 'F6C: Start fragment does not create case class',
@@ -214,6 +232,30 @@ export default [
         link: 'https://github.com/bptlab/fCM-design-support/wiki/Fragments#f6---use-start-events-only-in-initial-fragments'
     },
     {
+        title: 'OC-BPMN: Each outgoing data object should be read before it is written (if it is not a case object or added)',
+        id: 'oc-bpmn-2',
+        getViolations(mediator) {
+            const fragmentModeler = mediator.fragmentModelerHook.modeler;
+            const activities = fragmentModeler.get('elementRegistry').filter(element => is(element, 'bpmn:Activity'));
+            return activities.map(activity => activity.businessObject).flatMap(activity => {
+                const outgoingDataObjects = getDataObjects(activity, false, true).filter(dataObjectReference => dataObjectReference.dataclass && !dataObjectReference.dataObjectRef.isCO).map(dataObjectReference => dataObjectReference.dataclass);
+                const incomingDataObjects = getDataObjects(activity, true).filter(dataObjectReference => dataObjectReference.dataclass).map(dataObjectReference => dataObjectReference.dataclass);
+                const uncovered = outgoingDataObjects.filter(outgoing => !incomingDataObjects.some(incoming => incoming === outgoing));
+                if (uncovered.length > 0) {
+                    return uncovered.map(dataclass => ({
+                        element: activity,
+                        message: `Please read in data class "${dataclass.name}" before writing or explicitly add it as a new data object reference.`,
+                        action: () => {}
+                    }));
+                } else {
+                    return [];
+                }
+            });
+        },
+        severity: SEVERITY.ERROR,
+        link: 'https://ceur-ws.org/Vol-3758/paper-32.pdf'
+    },
+    {
         title: 'Have each fragment state transition in olc',
         id: 'C3',
         getViolations(mediator) {
@@ -224,7 +266,7 @@ export default [
             return activities.map(activity => activity.businessObject).flatMap(activity => {
                 // TODO improve after introduction of IO-Sets
                 const statesPerClass = {};
-                activity.dataInputAssociations?.map(assoc => assoc.sourceRef[0]).filter(dataObjectReference => dataObjectReference.dataclass && dataObjectReference.states).forEach(dataObjectReference => {
+                getDataObjects(activity, true).filter(dataObjectReference => dataObjectReference.dataclass && dataObjectReference.states).forEach(dataObjectReference => {
                     if (!statesPerClass[dataObjectReference.dataclass.id]) {
                         statesPerClass[dataObjectReference.dataclass.id] = {
                             clazz: dataObjectReference.dataclass,
@@ -234,7 +276,7 @@ export default [
                     }
                     statesPerClass[dataObjectReference.dataclass.id].incoming.push(...dataObjectReference.states);
                 });
-                activity.dataOutputAssociations?.map(assoc => assoc.targetRef).filter(dataObjectReference => dataObjectReference.dataclass && dataObjectReference.states).forEach(dataObjectReference => {
+                getDataObjects(activity, false).filter(dataObjectReference => dataObjectReference.dataclass && dataObjectReference.states).forEach(dataObjectReference => {
                     if (!statesPerClass[dataObjectReference.dataclass.id]) {
                         statesPerClass[dataObjectReference.dataclass.id] = {
                             clazz: dataObjectReference.dataclass,

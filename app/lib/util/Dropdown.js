@@ -147,14 +147,15 @@ export default function getDropdown(name = "") {
             const value = input.value;
             const selectionStart = input.selectionStart;
             const selectionEnd = input.selectionEnd;
-            const sanitizedValue = value.replace(/[\[\]<>]/g, "");
+            const invalidCharacters = /[\[\]<>|]/g;
+            const sanitizedValue = value.replace(invalidCharacters, "");
 
             if (value !== sanitizedValue) {
                 input.value = sanitizedValue;
                 if (selectionStart !== null && selectionEnd !== null) {
                     input.setSelectionRange(
-                        value.slice(0, selectionStart).replace(/[\[\]<>]/g, "").length,
-                        value.slice(0, selectionEnd).replace(/[\[\]<>]/g, "").length
+                        value.slice(0, selectionStart).replace(invalidCharacters, "").length,
+                        value.slice(0, selectionEnd).replace(invalidCharacters, "").length
                     );
                 }
             }

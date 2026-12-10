@@ -266,7 +266,7 @@ Mediator.prototype.confirmStateDeletion = function (olcState) {
     const affectedDataObjectReferences = this.fragmentModelerHook.modeler.getDataObjectReferencesInState(olcState);
     const affectedObjects = this.objectiveModelerHook.modeler.getObjectsInState(olcState);
     return confirm('Do you really want to delete state \"' + olcState.name + '\" ?'
-        + '\n' + 'It would be removed from ' + affectedLiterals.length + ' literal(s) and ' + affectedDataObjectReferences.length + ' data object reference(s) and ' + affectedObjects.length + ' object(s).');
+        + '\n' + 'It would be removed from ' + affectedDataObjectReferences.length + ' data object reference(s) and ' + affectedObjects.length + ' object(s).');
 }
 
 Mediator.prototype.deletedState = function (olcState) {
