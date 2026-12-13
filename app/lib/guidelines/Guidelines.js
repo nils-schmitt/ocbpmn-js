@@ -236,10 +236,17 @@ export default [
         id: 'oc-bpmn-2',
         getViolations(mediator) {
             const fragmentModeler = mediator.fragmentModelerHook.modeler;
-            const activities = fragmentModeler.get('elementRegistry').filter(element => is(element, 'bpmn:Activity'));
-            return activities.map(activity => activity.businessObject).flatMap(activity => {
+            const activities = fragmentModeler.get('elementRegistry').filter(element => is(element, 'bpmn:Activity')).map(activity => activity.businessObject);
+            const dataModeler = mediator.dataModelerHook.modeler;
+            const dataClasses = dataModeler.get('elementRegistry').filter(element => is(element, 'od:Class')).map(element => element.businessObject);
+            console.log('olc:', dataModeler.get('elementRegistry'));
+            return activities.flatMap(activity => {
                 const outgoingDataObjects = getDataObjects(activity, false, true).filter(dataObjectReference => dataObjectReference.dataclass && !dataObjectReference.dataObjectRef.isCO).map(dataObjectReference => dataObjectReference.dataclass);
-                const incomingDataObjects = getDataObjects(activity, true).filter(dataObjectReference => dataObjectReference.dataclass).map(dataObjectReference => dataObjectReference.dataclass);
+                const incomingDataObjects = getDataObjects(activity, true).filter(dataObjectReference => dataObjectReference.dataclass).map(dataObjectReference => dataObjectReference.dataclass) ?? [];
+                const role = dataClasses.find(dataClass => dataClass.name === activity.role?.name);
+                if (role) {
+                    incomingDataObjects.push(role);
+                }
                 const uncovered = outgoingDataObjects.filter(outgoing => !incomingDataObjects.some(incoming => incoming === outgoing));
                 if (uncovered.length > 0) {
                     return uncovered.map(dataclass => ({

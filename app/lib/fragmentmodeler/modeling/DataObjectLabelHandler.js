@@ -92,13 +92,19 @@ export default class DataObjectLabelHandler extends CommandInterceptor {
                     const newClassInput = this._classDropdown.getInputValue().trim();
                     const newStateInput = this._stateDropdown.getInputValue().trim();
                     let needUpdate = false;
-                    if (newClassInput !== '') {
+                    const classAlreadyExists = this._classDropdown.getEntries().some(entry =>
+                        entry.option === newClassInput || (entry.option && entry.option.name === newClassInput)
+                    );
+                    const stateAlreadyExists = this._stateDropdown.getEntries().some(entry =>
+                        entry.option === newStateInput || (entry.option && entry.option.name === newStateInput)
+                    );
+                    if (newClassInput !== '' && !classAlreadyExists) {
                         const newClass = this.createDataclass(newClassInput);
                         this.updateClass(newClass, element);
                         populateClassDropdown();
                         needUpdate = true;
                     }
-                    if (newStateInput !== '') {
+                    if (newStateInput !== '' && !stateAlreadyExists) {
                         const newState = this.createState(newStateInput, currentOlc);
                         this.updateState(newState, element);
                         needUpdate = true;

@@ -100,8 +100,12 @@ export default class TaskLabelHandler extends CommandInterceptor {
                     //     this.updateDuration(newDurationInput, element);
                     //     populateDurationDropdown();
                     // }
-                    if (newRoleInput !== '' && newRoleInput !== activity.role) {
+                    const roleAlreadyExists = this._roleDropdown.getEntries().some(entry =>
+                        entry.option === newRoleInput || (entry.option && entry.option.name === newRoleInput)
+                    );
+                    if (newRoleInput !== '' && newRoleInput !== activity.role && !roleAlreadyExists) {
                         let newRole = this.createRole(newRoleInput);
+                        this.createDataclass(newRoleInput);
                         this.updateRole(newRole, element);
                         populateRoleDropdown();
                     }
@@ -169,6 +173,12 @@ export default class TaskLabelHandler extends CommandInterceptor {
         element.businessObject.duration = newTime;
         this._eventBus.fire('element.changed', {
             element
+        });
+    }
+
+    createDataclass(name) {
+        return this._eventBus.fire(CommonEvents.DATACLASS_CREATION_REQUESTED, {
+            name
         });
     }
 
