@@ -1,0 +1,44 @@
+{
+  "name": "Translation",
+  "prefix": "translation",
+  "uri": "http://translation",
+  "xml": {
+    "tagAlias": "lowerCase"
+  },
+  "associations": [],
+  "types": [
+    {
+      "name": "ExtensibleStartEvent",
+      "extends": ["bpmn:StartEvent"],
+      "properties": [
+        {
+          "name": "ptnTranslationType",
+          "isAttr": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "ExtensibleTask",
+      "extends": ["bpmn:Task"],
+      "properties": [
+        {
+          "name": "ptnTranslationType",
+          "isAttr": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "ExtensibleEndEvent",
+      "extends": ["bpmn:EndEvent"],
+      "properties": [
+        {
+          "name": "ptnTranslationType",
+          "isAttr": true,
+          "type": "string"
+        }
+      ]
+    }
+  ]
+}

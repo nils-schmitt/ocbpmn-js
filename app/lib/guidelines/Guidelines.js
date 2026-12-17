@@ -174,6 +174,20 @@ export default [
     //     link: 'https://github.com/bptlab/fCM-design-support/wiki/Fragments#f6---use-start-events-only-in-initial-fragments'
     // },
     {
+        title: 'OC-BPMN: log xml',
+        id: 'oc-bpmn-x',
+        getViolations(mediator) {
+            const hook = mediator.fragmentModelerHook;
+            // const { xml: xmlStr } = await hook.modeler.saveXML();
+            // const result = (await moddle.fromXML(xmlStr));
+            const result = hook.modeler.get('elementRegistry');
+            console.log(result);
+            return [];
+        },
+        severity: SEVERITY.ERROR,
+        link: 'https://ceur-ws.org/Vol-3758/paper-32.pdf'
+    },
+    {
         title: 'OC-BPMN: Each start event must specify exactly one case object',
         id: 'oc-bpmn-1',
         getViolations(mediator) {
@@ -239,7 +253,6 @@ export default [
             const activities = fragmentModeler.get('elementRegistry').filter(element => is(element, 'bpmn:Activity')).map(activity => activity.businessObject);
             const dataModeler = mediator.dataModelerHook.modeler;
             const dataClasses = dataModeler.get('elementRegistry').filter(element => is(element, 'od:Class')).map(element => element.businessObject);
-            console.log('olc:', dataModeler.get('elementRegistry'));
             return activities.flatMap(activity => {
                 const outgoingDataObjects = getDataObjects(activity, false, true).filter(dataObjectReference => dataObjectReference.dataclass && !dataObjectReference.dataObjectRef.isCO).map(dataObjectReference => dataObjectReference.dataclass);
                 const incomingDataObjects = getDataObjects(activity, true).filter(dataObjectReference => dataObjectReference.dataclass).map(dataObjectReference => dataObjectReference.dataclass) ?? [];

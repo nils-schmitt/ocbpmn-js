@@ -7,6 +7,7 @@ import {is} from 'mt-schmitt-modeler-ocbpmn/lib/util/ModelUtil';
 import {without} from 'min-dash';
 import taskLabelHandling from "./taskLabelHandling";
 import taskRenderer from "./draw";
+import ocbpmnExtension from '../../../resources/ocbpmn.json';
 
 
 export default function FragmentModeler(options) {
@@ -26,7 +27,8 @@ export default function FragmentModeler(options) {
     ];
 
     options.moddleExtensions = {
-        fcm: bpmnExtension
+        fcm: bpmnExtension,
+        ocbpmn: ocbpmnExtension
     };
 
     BpmnModeler.call(this, options);

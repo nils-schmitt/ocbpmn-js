@@ -13,10 +13,13 @@ export default class DataObjectLabelHandler extends CommandInterceptor {
         this._directEditing = directEditing;
         this._dropdownContainer = document.createElement('div');
         this._dropdownContainer.classList.add('dd-dropdown-multicontainer');
+        this._dropdownContainer.classList.add('dd-dropdown-multicontainer-three');
         this._classDropdown = getDropdown("Class");
         this._dropdownContainer.appendChild(this._classDropdown);
         this._stateDropdown = getDropdown("States");
         this._dropdownContainer.appendChild(this._stateDropdown);
+        this._subsetDropdown = getDropdown("Subset?");
+        this._dropdownContainer.appendChild(this._subsetDropdown);
         this._currentDropdownTarget = undefined;
         this._overlayId = undefined;
         this._overlays = overlays;
@@ -25,7 +28,13 @@ export default class DataObjectLabelHandler extends CommandInterceptor {
         eventBus.on('element.changed', function (e) {
             if (is(e.element, 'bpmn:DataObjectReference') && e.element.parent) {
                 const businessObject = e.element.businessObject;
-                const name = `${businessObject.dataclass?.name}\n${formatStates(businessObject.get('states'))}`;
+                const dataObjectRef = businessObject.dataObjectRef;
+                const subsetLabel = dataObjectRef?.subset
+                    ? dataObjectRef?.isCollection
+                        ? `${dataObjectRef.subset} ⊆ `
+                        : `${dataObjectRef.subset} ∈ `
+                    : '';
+                const name = `${subsetLabel}${businessObject.dataclass?.name}\n${formatStates(businessObject.get('states'))}`;
                 if (businessObject.name !== name) {
                     modeling.updateLabel(e.element, name, undefined, {
                         dataObjectLabelUpdate: true
@@ -76,14 +85,81 @@ export default class DataObjectLabelHandler extends CommandInterceptor {
                     }
                 }
 
+                const populateSubsetDropdown = (subsetInputValue, subsetChecked) => {
+                    const currentSubset = dataObject.dataObjectRef.subset;
+                    subsetInputValue = subsetInputValue === undefined ? currentSubset || '' : subsetInputValue;
+                    subsetChecked = subsetChecked === undefined ? Boolean(currentSubset) : subsetChecked;
+                    const subsetNames = [...new Set(
+                        dataObject.dataclass
+                            ? this._fragmentModeler.get('elementRegistry')
+                                .filter(reference =>
+                                    reference.type !== 'label' &&
+                                    is(reference, 'bpmn:DataObjectReference') &&
+                                    reference.businessObject.dataclass === dataObject.dataclass
+                                )
+                                .map(reference => reference.businessObject.dataObjectRef.subset)
+                                .filter(Boolean)
+                            : []
+                    )];
+
+                    this._subsetDropdown.populate(subsetNames, (subsetName, targetElement) => {
+                        this.updateSubset(subsetName, true, targetElement);
+                        populateSubsetDropdown();
+                    }, element, subsetName => subsetName);
+
+                    const subsetCheckboxLabel = document.createElement('label');
+                    subsetCheckboxLabel.classList.add('dd-dropdown-checkbox', 'dd-dropdown-subset-control');
+                    const subsetCheckbox = document.createElement('input');
+                    subsetCheckbox.type = 'checkbox';
+                    subsetCheckbox.checked = subsetChecked;
+                    subsetCheckbox.addEventListener('change', () => {
+                        const subsetName = subsetNameInput.value.trim();
+                        this.updateSubset(subsetName, subsetCheckbox.checked, element);
+                        populateSubsetDropdown(subsetName, subsetCheckbox.checked);
+                    });
+                    subsetCheckboxLabel.appendChild(subsetCheckbox);
+                    subsetCheckboxLabel.appendChild(document.createTextNode('Is Subset/Element of Class?'));
+
+                    const subsetNameContainer = document.createElement('div');
+                    subsetNameContainer.classList.add('dd-dropdown-create-input', 'dd-dropdown-subset-control');
+                    const subsetNameInput = document.createElement('input');
+                    subsetNameInput.type = 'text';
+                    subsetNameInput.placeholder = 'Subset name';
+                    subsetNameInput.value = subsetInputValue;
+                    const saveSubsetName = () => {
+                        if (subsetCheckbox.checked) {
+                            const subsetName = subsetNameInput.value.trim();
+                            this.updateSubset(subsetName, true, element);
+                            populateSubsetDropdown(subsetName, true);
+                        }
+                    };
+                    subsetNameInput.addEventListener('change', saveSubsetName);
+                    subsetNameInput.addEventListener('keydown', event => {
+                        if (event.key === 'Enter') {
+                            event.preventDefault();
+                            saveSubsetName();
+                        }
+                    });
+                    subsetNameContainer.appendChild(subsetNameInput);
+
+                    const dropdownContent = this._subsetDropdown.querySelector('.dd-dropdown-content');
+                    this._subsetDropdown.getEntries().forEach(entry => {
+                        entry.setSelected(entry.option === currentSubset);
+                    });
+                    this._subsetDropdown.insertBefore(subsetCheckboxLabel, dropdownContent);
+                    this._subsetDropdown.insertBefore(subsetNameContainer, dropdownContent);
+                }
+
                 const populateClassDropdown = () => {
                     this._classDropdown.populate(olcs, (olc, element) => {
                         this.updateClass(olc.classRef, element);
                         updateClassSelection();
+                        populateSubsetDropdown();
                     }, element);
                     this._classDropdown.addCreateElementInput(event => this._dropdownContainer.confirm());
                     updateClassSelection();
                     updateStateSelection();
+                    populateSubsetDropdown();
                 }
 
                 populateClassDropdown();
@@ -126,6 +202,8 @@ export default class DataObjectLabelHandler extends CommandInterceptor {
                     } else if (event.target.classList.contains('dd-dropdown-entry')) {
                         this._classDropdown.clearInput();
                         this._stateDropdown.clearInput();
+                    } else if (event.target.closest('.dd-dropdown-subset-control')) {
+                        return true;
                     } else if (event.target.tagName !== 'INPUT' || !event.target.value) {
                         this._dropdownContainer.confirm();
                     }
@@ -165,8 +243,21 @@ export default class DataObjectLabelHandler extends CommandInterceptor {
     }
 
     updateClass(newClass, element) {
-        element.businessObject.dataclass = newClass;
-        element.businessObject.states = [];
+        const dataObject = element.businessObject;
+        if (dataObject.dataclass !== newClass) {
+            dataObject.dataObjectRef.subset = undefined;
+        }
+        dataObject.dataclass = newClass;
+        dataObject.states = [];
+        this._eventBus.fire('element.changed', {
+            element
+        });
+    }
+
+    updateSubset(subsetName, isSubset, element) {
+        const normalizedSubsetName = subsetName.trim();
+        element.businessObject.dataObjectRef.subset =
+            isSubset && normalizedSubsetName !== '' ? normalizedSubsetName : undefined;
         this._eventBus.fire('element.changed', {
             element
         });

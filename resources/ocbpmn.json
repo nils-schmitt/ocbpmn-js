@@ -1,0 +1,63 @@
+{
+  "name": "ocbpmn",
+  "uri": "http://ocbpmn.org/schema/bpmn",
+  "prefix": "ocbpmn",
+  "xml": {
+    "tagAlias": "lowerCase"
+  },
+  "types": [
+    {
+      "name": "LinkAssociation",
+      "superClass": ["bpmn:Association"]
+    },
+    {
+      "name": "DataObject",
+      "extends": ["bpmn:DataObject"],
+      "properties": [
+        {
+          "name": "isCO",
+          "type": "Boolean",
+          "isAttr": true
+        },
+        {
+          "name": "subset",
+          "type": "String",
+          "isAttr": true
+        }
+      ]
+    },
+    {
+      "name": "DataOutputAssociation",
+      "extends": ["bpmn:DataOutputAssociation"],
+      "properties": [
+        {
+          "name": "isAdding",
+          "type": "Boolean",
+          "isAttr": true
+        },
+        {
+          "name": "isRemoving",
+          "type": "Boolean",
+          "isAttr": true
+        }
+      ]
+    },
+    {
+      "name": "DataInputAssociation",
+      "extends": ["bpmn:DataInputAssociation"],
+      "properties": [
+        {
+          "name": "isRemoving",
+          "type": "Boolean",
+          "isAttr": true
+        },
+        {
+          "name": "isUnlocking",
+          "type": "Boolean",
+          "isAttr": true
+        }
+      ]
+    }
+  ],
+  "enumerations": []
+}

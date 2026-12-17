@@ -46,6 +46,11 @@
           "type": "rom:Role"
         },
         {
+          "name": "roleUnlocked",
+          "isAttr": true,
+          "type": "Boolean"
+        },
+        {
           "name": "NoP",
           "isAttr": true,
           "type": "int"

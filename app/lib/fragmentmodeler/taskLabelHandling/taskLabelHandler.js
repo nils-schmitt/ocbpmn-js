@@ -71,6 +71,17 @@ export default class TaskLabelHandler extends CommandInterceptor {
                         element
                     );
                     this._roleDropdown.addCreateElementInput(event => this._dropdownContainer.confirm());
+                    const roleUnlockedLabel = document.createElement('label');
+                    roleUnlockedLabel.classList.add('dd-dropdown-checkbox');
+                    const roleUnlockedCheckbox = document.createElement('input');
+                    roleUnlockedCheckbox.type = 'checkbox';
+                    roleUnlockedCheckbox.checked = Boolean(activity.roleUnlocked);
+                    roleUnlockedCheckbox.addEventListener('change', () => {
+                        this.updateRoleUnlocked(roleUnlockedCheckbox.checked, element);
+                    });
+                    roleUnlockedLabel.appendChild(roleUnlockedCheckbox);
+                    roleUnlockedLabel.appendChild(document.createTextNode('Role unlocked during activity'));
+                    this._roleDropdown.appendChild(roleUnlockedLabel);
                     updateRoleSelection();
                 }
                 // const populateNoPDropdown = () => {
@@ -105,7 +116,6 @@ export default class TaskLabelHandler extends CommandInterceptor {
                     );
                     if (newRoleInput !== '' && newRoleInput !== activity.role && !roleAlreadyExists) {
                         let newRole = this.createRole(newRoleInput);
-                        this.createDataclass(newRoleInput);
                         this.updateRole(newRole, element);
                         populateRoleDropdown();
                     }
@@ -124,6 +134,8 @@ export default class TaskLabelHandler extends CommandInterceptor {
                         return false;
                     } else if (event.target.classList.contains('dd-dropdown-entry')) {
                         this._roleDropdown.clearInput();
+                    } else if (event.target.closest('.dd-dropdown-checkbox')) {
+                        return true;
                     } else if (event.target.tagName !== 'INPUT' || !event.target.value) {
                         this._dropdownContainer.confirm();
                     }
@@ -183,6 +195,7 @@ export default class TaskLabelHandler extends CommandInterceptor {
     }
 
     createRole(name) {
+        this.createDataclass(name);
         return this._eventBus.fire(CommonEvents.ROLE_CREATION_REQUESTED, {
             name
         });
@@ -196,6 +209,13 @@ export default class TaskLabelHandler extends CommandInterceptor {
         } else {
             fmObject.role = newRole;
         }
+        this._eventBus.fire('element.changed', {
+            element
+        });
+    }
+
+    updateRoleUnlocked(isUnlocked, element) {
+        element.businessObject.roleUnlocked = isUnlocked;
         this._eventBus.fire('element.changed', {
             element
         });

@@ -26,6 +26,11 @@ import {appendOverlayListeners} from "./lib/util/HtmlUtil";
 import {exportExecutionPlan} from "../dist/excelExporter/ExcelExporter.js";
 import {ModelObjectParser} from "../planner/parser/ModelObjectParser";
 
+import BPMNModdle from 'bpmn-moddle';
+import Ocbpmn from '../resources/ocbpmn.json';
+import Fcm from '../resources/fcm.json';
+import Rom from '../resources/rom.json';
+import Translation from '../resources/translation.json';
 const constructionMode = false; // Set to true for renaming modelers for user study and removing termination condition modeler
 const LOAD_DUMMY = false; // Set to true to load conference example data
 const SHOW_DEBUG_BUTTONS = false; // Set to true to show additional buttons for debugging
@@ -147,6 +152,13 @@ Array.from(document.getElementsByClassName("canvas")).forEach(element => {
 async function exportToZip() {
     const zip = new Zip();
     const fragments = (await fragmentModeler.saveXML({format: true})).xml;
+    const moddle = new BPMNModdle({
+        translation: Translation,
+        ocbpmn: Ocbpmn,
+        fcm: Fcm,
+        rom: Rom,
+    });
+    console.log((await moddle.fromXML(fragments)));
     zip.file('fragments.bpmn', fragments);
     const dataModel = (await dataModeler.saveXML({format: true})).xml;
     zip.file('dataModel.xml', dataModel);
